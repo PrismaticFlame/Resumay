@@ -13,7 +13,7 @@ export const USES = {
 }
 
 export const WORKTYPE = {
-    remote:   { label: "Remote" },
-    hybrid:   { label: "Hybrid" },
-    on_site:  { label: "On-Site" },
+    remote:   { label: "Remote",  fg: "var(--wm-remote-fg)",  bg: "var(--wm-remote-bg)"  },
+    hybrid:   { label: "Hybrid",  fg: "var(--wm-hybrid-fg)",  bg: "var(--wm-hybrid-bg)"  },
+    on_site:  { label: "On-Site", fg: "var(--wm-on_site-fg)", bg: "var(--wm-on_site-bg)" },
 }

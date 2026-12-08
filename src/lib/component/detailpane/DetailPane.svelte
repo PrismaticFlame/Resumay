@@ -9,7 +9,10 @@
 
     import ResumeDisplayModal from "../Resume/ResumeDisplayModal.svelte";
 
-    let workLabel = $derived(WORKTYPE[app.work_mode as keyof typeof WORKTYPE]?.label ?? app.work_mode);
+    let wm = $derived(WORKTYPE[app.work_mode as keyof typeof WORKTYPE] ?? app.work_mode);
+
+    let timeline = $derived([{ label: "Applied", date: app.apply_date }, ...events]
+        .sort((a, b) => a.date.localeCompare(b.date)))
 
     const withScheme = (u: string) => /^https?:\/\//.test(u) ? u : `https://${u}`;
     const go = (u: string) => {
@@ -22,14 +25,14 @@
     <section>
         <div class="top">
             <StatusPill status={app.status} />
-            <!-- <button class="edit" onclick={() => onedit(app)}>Edit</button> -->
         </div>
         <h2>{app.company}</h2>
         <p class="role">{app.position}</p>
+        <!-- <span class="chip mode" style:color={wm?.fg} style:background={wm?.bg}>{wm?.label}</span> -->
         <p class="meta">
-            <span>{app.location || "-"}</span>
-            <span>{workLabel || "-"}</span>
-            <span>{app.salary_range || "-"}</span>
+            {#if app.location}<span class="chip">{app.location || "-"}</span>{/if}
+            {#if app.work_mode}<span class="chip mode" style:color={wm?.fg} style:background={wm?.bg}>{wm?.label}</span>{/if}
+            {#if app.salary_range}<span class="chip">{app.salary_range || "-"}</span>{/if}
         </p>
         {#if app.next_step}<p class="next">Next: {app.next_step}</p>{/if}
         <div class="links">
@@ -129,6 +132,9 @@
     .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 13px; }
     .meta span { padding: 3px 10px; border-radius: 6px;
              background: var(--bg); border: 1px solid var(--line); }
+    .chip { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500;
+        background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); }
+    .chip.mode { border-color: transparent; }
     .next { color: #9A3412; font-size: 13px; font-weight: 600; }
     .mono { font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
 

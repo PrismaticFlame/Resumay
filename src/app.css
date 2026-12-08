@@ -17,11 +17,14 @@
     --on-accent: #FFFFFF;
     --surface-2: #F9FAFB;
     --danger-bg: #FEF2F2;
-    --st-applied-fg: #1E40AF; --st-applied-bg: #EDE9FE;
-    --st-drafting-fg: #5B21B6; --st-drafting-bg: #DBEAFE;
+    --st-applied-fg: #1E40AF; --st-applied-bg: #DBEAFE;
+    --st-drafting-fg: #5B21B6; --st-drafting-bg: #EDE9FE;
     --st-interviewing-fg: #9A3412; --st-interviewing-bg: #FFEDD5;
     --st-offer-fg: #166534; --st-offer-bg: #DCFCE7;
     --st-rejected-fg: #374151; --st-rejected-bg: #E5E7EB;
+    --wm-remote-fg: #0F766E;  --wm-remote-bg: #CCFBF1;
+    --wm-hybrid-fg: #92400E;  --wm-hybrid-bg: #FEF3C7;
+    --wm-on_site-fg: #9F1239; --wm-on_site-bg: #FFE4E6;
     font-family: 'IBM Plex Sans', system-ui, sans-serif;
     font-size: 14px;
 }
@@ -48,6 +51,9 @@
     --st-interviewing-fg: #FDBA74; --st-interviewing-bg: rgba(249, 115, 22, .18);
     --st-offer-fg: #86EFAC;    --st-offer-bg: rgba(34, 197, 94, .18);
     --st-rejected-fg: #A1A1AA; --st-rejected-bg: rgba(161, 161, 170, .16);
+    --wm-remote-fg: #5EEAD4;  --wm-remote-bg: rgba(20, 184, 166, .16);
+    --wm-hybrid-fg: #FCD34D;  --wm-hybrid-bg: rgba(245, 158, 11, .16);
+    --wm-on_site-fg: #FDA4AF; --wm-on_site-bg: rgba(244, 63, 94, .16);
 }
 body { margin: 0; background: var(--bg); color: var(--ink); }
 button, input, select, textarea { 
