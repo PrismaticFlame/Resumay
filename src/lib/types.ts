@@ -12,6 +12,10 @@ export interface Application {
     notes: string | null;
     refer: string | null;
     apply_date: string;
+    location: string | null;
+    work_mode: string | null;
+    salary_range: string | null;
+    portal: string | null;
     resume_label?: string | null;
   }
 

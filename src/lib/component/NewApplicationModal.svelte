@@ -31,10 +31,10 @@
     let notes = $state(app?.notes ?? "");
     let refer = $state(app?.refer ?? "");
 
-    let workMode = $state("");
-    let location = $state("");
-    let salaryRange = $state("");
-    let portal = $state("");
+    let workMode = $state(app?.work_mode ?? "on_site"); // options, like status
+    let location = $state(app?.locattion ?? ""); // string probably
+    let salaryRange = $state(app?.salary_range ?? ""); // money = number
+    let portal = $state(app?.portal ?? ""); // link, so string
 
     let error = $state("");
   
@@ -47,13 +47,15 @@
           if (resumeFile) resume = await uploadResume(resumeFile);
 
           if (app) {
-            await invoke("update_application", {
-              id: app.id, company, position, website, jobDescription, username, applyDate, status, notes, refer, password, resume
+            await invoke("update_application", { id: app.id, app: 
+              { company, position, work_mode: workMode, location: location, salary_range: salaryRange, portal: portal, website, jobDescription, username, apply_date: applyDate, status, notes, refer, resume }, 
+              password
             });
             onsaved(app.id)
           } else {
-            const id = await invoke<number>("add_application", {
-                company, position, website, jobDescription, username, applyDate, status, notes, refer, password, resume
+            const id = await invoke<number>("add_application", { app: 
+              { company, position, work_mode: workMode, location: location, salary_range: salaryRange, portal: portal, website, job_description: jobDescription, username, apply_date: applyDate, status, notes, refer, resume }, 
+              password                
             }); 
             onsaved(id);
           }
@@ -97,7 +99,7 @@
           previewUrl = URL.createObjectURL(blob);
         })();
         } catch (err) {
-          if (!cancelled) error = String(error);
+          if (!cancelled) error = String(err);
         }        
       } else {
         previewUrl = "";

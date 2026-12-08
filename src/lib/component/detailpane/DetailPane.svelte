@@ -26,7 +26,7 @@
         <p class="meta">
             <span>{app.location ?? "-"}</span>
             <span>{app.work_mode ?? "-"}</span>
-            <span>{app.salary ?? "-"}</span>
+            <span>{app.salary_range ?? "-"}</span>
         </p>
         {#if app.next_step}<p class="next">Next: {app.next_step}</p>{/if}
         <div class="links">

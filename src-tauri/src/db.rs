@@ -1,48 +1,25 @@
-use rusqlite::{params, Connection, Result};
+use rusqlite::{named_params, params, Connection, Result};
+use crate::models::{Application, ApplicationInput};
 
 pub fn init(conn: &Connection) -> Result<()> {
     conn.execute_batch("PRAGMA foreign_keys = ON;")?;
     conn.execute_batch(include_str!("schema.sql"))?;
-    Ok(())
+    migrate(conn)
 }
 
 // ----------------------------------------------
 // APPLICATIONS
 // ----------------------------------------------
 
-#[derive(Debug, serde::Serialize)]
-pub struct Application {
-    id: i32,
-    company: String,
-    position: String,
-    website: Option<String>,
-    job_description: Option<String>,
-    username: Option<String>,
-    status: String,
-    resume: Option<i32>,
-    notes: Option<String>,
-    refer: Option<String>,
-    apply_date: String,
-    resume_label: Option<String>,
-}
-
-pub fn add_application(
-    conn: &Connection,
-    company: &str,
-    position: &str,
-    website: Option<&str>,
-    job_description: Option<&str>,
-    username: Option<&str>,
-    status: &str,
-    resume: Option<i32>,
-    notes: Option<&str>,
-    refer: Option<&str>,
-    apply_date: &str,
-) -> Result<i32> {
+pub fn add_application(conn: &Connection, app: &ApplicationInput) -> Result<i32> {
     conn.execute(
-        "INSERT INTO   applications (company, position, website, username, status, resume, notes, refer, apply_date, job_description)
-        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
-        params![company, position, website, username, status, resume, notes, refer, apply_date, job_description]
+        "INSERT INTO applications (company, position, website, username, status, resume, notes, refer, apply_date, job_description, location, salary_range, portal, work_mode)
+        VALUES (:company, :position, :website, :username, :status, :resume, :notes, :refer, :apply_date, :job_description, :location, 
+        :salary_range, :portal, :work_mode)",
+        named_params! {":company": app.company, ":position": app.position, ":website": app.website, ":username": app.username, 
+        ":status": app.status, ":resume": app.resume, ":notes": app.notes, ":refer": app.refer, ":apply_date": app.apply_date, 
+        ":job_description": app.job_description, ":location": app.location, ":salary_range": app.salary_range, ":portal": app.portal, 
+        ":work_mode": app.work_mode}
     )?;
 
     return Ok(conn.last_insert_rowid().try_into().unwrap());
@@ -50,25 +27,30 @@ pub fn add_application(
 
 pub fn list_applications(conn: &Connection) -> Result<Vec<Application>, rusqlite::Error> {
     let mut stmt = conn.prepare(
-        "SELECT a.id, a.company, a.position, a.website, a.username, a.status, a.resume, a.notes, a.refer, a.apply_date, a.job_description, r.label
+        "SELECT a.id, a.company, a.position, a.website, a.username, a.status, a.resume, a.notes, a.refer,
+        a.apply_date, a.job_description, a.location, a.salary_range, a.portal, a.work_mode, 
+        r.label
         FROM applications a
         LEFT JOIN resumes r ON r.id = a.resume"
     )?;
     let appli_iter = stmt.query_map([], |row| {
         Ok(Application {
             id: row.get::<_, i32>(0)?,
-            company: row.get::<_, String>(1)?,
-            position: row.get::<_, String>(2)?,
-            website: row.get::<_, Option<String>>(3)?,
-            // job_description: row.get::<_, Option<String>>(4)?,
-            username: row.get::<_, Option<String>>(4)?,
-            status: row.get::<_, String>(5)?,
-            resume: row.get::<_, Option<i32>>(6)?,
-            notes: row.get::<_, Option<String>>(7)?,
-            refer: row.get::<_, Option<String>>(8)?,
-            apply_date: row.get::<_, String>(9)?,
-            job_description: row.get::<_, Option<String>>(10)?,
-            resume_label: row.get::<_, Option<String>>(11)?,
+            company: row.get("company")?,
+            position: row.get("position")?,
+            website: row.get("website")?,
+            username: row.get("username")?,
+            status: row.get("status")?,
+            resume: row.get("resume")?,
+            notes: row.get("notes")?,
+            refer: row.get("refer")?,
+            apply_date: row.get("apply_date")?,
+            job_description: row.get("job_description")?,
+            location: row.get("location")?,
+            salary_range: row.get("salary_range")?,
+            portal: row.get("portal")?,
+            work_mode: row.get("work_mode")?,
+            resume_label: row.get("label")?,
         })
     })?;
 
@@ -77,25 +59,17 @@ pub fn list_applications(conn: &Connection) -> Result<Vec<Application>, rusqlite
     Ok(application_list)
 }
 
-pub fn update_application(
-    conn: &Connection,
-    id: i32,
-    company: &str,
-    position: &str,
-    website: Option<&str>,
-    job_description: Option<&str>,
-    username: Option<&str>,
-    status: &str,
-    resume: Option<i32>,
-    notes: Option<&str>,
-    refer: Option<&str>,
-    apply_date: &str,
-) -> Result<usize> {
+pub fn update_application(conn: &Connection, id: i32, app: &ApplicationInput) -> Result<usize> {
     let changed = conn.execute(
         "UPDATE applications
-        SET company = ?1, position = ?2, website = ?3, job_description = ?4, username = ?5, status = ?6, resume = ?7, notes = ?8, refer = ?9, apply_date = ?10
-        WHERE id = ?11",
-        params![company, position, website, job_description, username, status, resume, notes, refer, apply_date, id]
+        SET company = :company, position = :position, website = :website, job_description = :job_description,
+        username = :username, status = :status, resume = :resume, notes = :notes, refer = :refer, apply_date = :apply_date,
+        location = :location, salary_range = :salary_range, portal = :portal, work_mode = :work_mode
+        WHERE id = :id",
+        named_params! {":company": app.company, ":position": app.position, ":website": app.website, ":username": app.username, 
+        ":status": app.status, ":resume": app.resume, ":notes": app.notes, ":refer": app.refer, ":apply_date": app.apply_date, 
+        ":job_description": app.job_description, ":location": app.location, ":salary_range": app.salary_range, ":portal": app.portal, 
+        ":work_mode": app.work_mode, ":id": id}
     )?;
 
     Ok(changed)
@@ -226,3 +200,23 @@ pub fn fetch_application_summary(
 
     Ok(application_summary_list)
 }
+
+// ----------------------------------------------
+// MIGRATIONS
+// ----------------------------------------------
+
+pub fn migrate(conn: &Connection) -> Result<(), rusqlite::Error> {
+    let tx = conn.unchecked_transaction()?;
+    let version: i32 = tx.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+    if version < 1 {
+        tx.execute_batch("
+            ALTER TABLE applications ADD COLUMN location TEXT;
+            ALTER TABLE applications ADD COLUMN salary_range TEXT;
+            ALTER TABLE applications ADD COLUMN portal TEXT;
+            ALTER TABLE applications ADD COLUMN work_mode TEXT DEFAULT 'on_site';
+            PRAGMA user_version = 1;
+        ")?;
+    }
+    tx.commit()
+}
+

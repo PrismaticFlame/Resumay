@@ -3,6 +3,7 @@
 mod credentials;
 mod db;
 mod latex;
+mod models;
 
 use keyring_core::set_default_store;
 use std::sync::Mutex;
@@ -24,36 +25,14 @@ fn greet(name: &str) -> String {
 #[tauri::command]
 fn add_application(
     state: tauri::State<DbState>,
-    company: &str,
-    position: &str,
-    website: Option<&str>,
-    job_description: Option<&str>,
-    username: Option<&str>,
-    status: &str,
-    resume: Option<i32>,
-    notes: Option<&str>,
-    refer: Option<&str>,
-    apply_date: &str,
-    password: Option<&str>,
+    app: models::ApplicationInput,
+    password: Option<String>,
 ) -> Result<i32, String> {
     let id = {
         let conn = state.0.lock().map_err(|e| e.to_string())?;
-        db::add_application(
-            &conn,
-            company,
-            position,
-            website,
-            job_description,
-            username,
-            status,
-            resume,
-            notes,
-            refer,
-            apply_date,
-        )
-        .map_err(|e| e.to_string())?
+        db::add_application(&conn, &app).map_err(|e| e.to_string())?
     };
-    if let Some(pw) = password.filter(|p| !p.is_empty()) {
+    if let Some(pw) = password.as_deref().filter(|p| !p.is_empty()) {
         credentials::save_credential(id, pw)?;
     }
     Ok(id)
@@ -70,7 +49,7 @@ fn delete_application(state: tauri::State<DbState>, id: i32) -> Result<(), Strin
 }
 
 #[tauri::command]
-fn list_applications(state: tauri::State<DbState>) -> Result<Vec<db::Application>, String> {
+fn list_applications(state: tauri::State<DbState>) -> Result<Vec<models::Application>, String> {
     let conn = state.0.lock().map_err(|e| e.to_string())?;
     db::list_applications(&conn).map_err(|e| e.to_string())
 }
@@ -79,37 +58,14 @@ fn list_applications(state: tauri::State<DbState>) -> Result<Vec<db::Application
 fn update_application(
     state: tauri::State<DbState>,
     id: i32,
-    company: &str,
-    position: &str,
-    website: Option<&str>,
-    job_description: Option<&str>,
-    username: Option<&str>,
-    status: &str,
-    resume: Option<i32>,
-    notes: Option<&str>,
-    refer: Option<&str>,
-    apply_date: &str,
-    password: Option<&str>,
+    app: models::ApplicationInput,
+    password: Option<String>,
 ) -> Result<usize, String> {
     let updated = {
         let conn = state.0.lock().map_err(|e| e.to_string())?;
-        db::update_application(
-            &conn,
-            id,
-            company,
-            position,
-            website,
-            job_description,
-            username,
-            status,
-            resume,
-            notes,
-            refer,
-            apply_date,
-        )
-        .map_err(|e| e.to_string())?
+        db::update_application(&conn, id, &app).map_err(|e| e.to_string())?
     };
-    if let Some(pw) = password.filter(|p| !p.is_empty()) {
+    if let Some(pw) = password.as_deref().filter(|p| !p.is_empty()) {
         credentials::save_credential(id, pw)?;
     }
     Ok(updated)

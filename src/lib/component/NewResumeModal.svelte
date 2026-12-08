@@ -7,6 +7,7 @@
     let dragging = $state(false);
     let resumeFile = $state<File | null>(null);
     let resumeId = $state<number | null>(app?.resume ?? null);
+    let label = $state("");
     let previewUrl = $state("");
     let fileInput = $state<HTMLInputElement | null>(null);
     let saving = $state(false);
@@ -37,6 +38,7 @@
     function clearFile() {
         error = "";
         resumeFile = null;
+        label = "";
         if (fileInput) fileInput.value = "";
     }
 
@@ -47,7 +49,7 @@
             throw new Error("PDF too large (5 MB max)");
         }
         const pdf = Array.from(new Uint8Array(await file.arrayBuffer()));
-        return await invoke<number>("add_resume", { label: file.name, pdf });
+        return await invoke<number>("add_resume", { label: label.trim() || file.name, pdf });
     }
 
     $effect(() => {
@@ -129,6 +131,12 @@
                     <small>or click to browse · PDF</small>
                 {/if}
             </label>
+
+			<input
+				type="text"
+				bind:value={label}
+				placeholder={resumeFile?.name ?? "Resume name"}
+			/>
 
             <div class="preview">
                 {#if previewUrl}
