@@ -97,7 +97,7 @@ small { color: var(--muted); font-size: 13px; }
 } */
 .primary {
     min-height: 44px; padding: 0 18px; border: none; border-radius: 8px;
-    background: var(--on-accent); color: #fff; font-weight: 600; cursor: pointer;
+    background: var(--btn-bg); color: var(--btn-border); font-weight: 600; cursor: pointer;
 }
 .primary:hover:not(:disabled) { filter: brightness(1.1); }
 .ghost {

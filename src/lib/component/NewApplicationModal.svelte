@@ -32,7 +32,7 @@
     let refer = $state(app?.refer ?? "");
 
     let workMode = $state(app?.work_mode ?? "on_site"); // options, like status
-    let location = $state(app?.locattion ?? ""); // string probably
+    let location = $state(app?.location ?? ""); // string probably
     let salaryRange = $state(app?.salary_range ?? ""); // money = number
     let portal = $state(app?.portal ?? ""); // link, so string
 
@@ -48,7 +48,7 @@
 
           if (app) {
             await invoke("update_application", { id: app.id, app: 
-              { company, position, work_mode: workMode, location: location, salary_range: salaryRange, portal: portal, website, jobDescription, username, apply_date: applyDate, status, notes, refer, resume }, 
+              { company, position, work_mode: workMode, location: location, salary_range: salaryRange, portal: portal, website, job_description: jobDescription, username, apply_date: applyDate, status, notes, refer, resume }, 
               password
             });
             onsaved(app.id)

@@ -1,12 +1,15 @@
 <script lang="ts">
     import { openUrl } from "@tauri-apps/plugin-opener";
     import StatusPill from "../StatusPill.svelte";
+    import { WORKTYPE } from "$lib/status";
     let { app, ondelete, onedit } = $props();
     let confirming = $state(false);
     let showResume = $state(false);
     let showTex = $state(false);
 
     import ResumeDisplayModal from "../Resume/ResumeDisplayModal.svelte";
+
+    let workLabel = $derived(WORKTYPE[app.work_mode as keyof typeof WORKTYPE]?.label ?? app.work_mode);
 
     const withScheme = (u: string) => /^https?:\/\//.test(u) ? u : `https://${u}`;
     const go = (u: string) => {
@@ -24,14 +27,14 @@
         <h2>{app.company}</h2>
         <p class="role">{app.position}</p>
         <p class="meta">
-            <span>{app.location ?? "-"}</span>
-            <span>{app.work_mode ?? "-"}</span>
-            <span>{app.salary_range ?? "-"}</span>
+            <span>{app.location || "-"}</span>
+            <span>{workLabel || "-"}</span>
+            <span>{app.salary_range || "-"}</span>
         </p>
         {#if app.next_step}<p class="next">Next: {app.next_step}</p>{/if}
         <div class="links">
             <button disabled={!app.website} onclick={() => go(app.website)}>Posting &#8599;</button>
-            <button disabled={!app.portal_url} onclick={() => go(app.portal)}>Portal &#8599;</button> 
+            <button disabled={!app.portal} onclick={() => go(app.portal)}>Portal &#8599;</button> 
             <button class="edit" onclick={() => onedit(app)}>Edit &#9998;</button>
         </div>
     </section>
@@ -124,6 +127,8 @@
     /* header section */
     .top, .row { display: flex; align-items: center; justify-content: space-between; }
     .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 13px; }
+    .meta span { padding: 3px 10px; border-radius: 6px;
+             background: var(--bg); border: 1px solid var(--line); }
     .next { color: #9A3412; font-size: 13px; font-weight: 600; }
     .mono { font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
 
