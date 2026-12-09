@@ -1,7 +1,9 @@
 <script lang="ts">
+    import { invoke } from "@tauri-apps/api/core";
     import { openUrl } from "@tauri-apps/plugin-opener";
     import StatusPill from "../StatusPill.svelte";
-    import { WORKTYPE } from "$lib/status";
+    import { WORKTYPE, STATUS } from "$lib/status";
+    import type { AppEvent } from "$lib/types";
     let { app, ondelete, onedit } = $props();
     let confirming = $state(false);
     let showResume = $state(false);
@@ -9,16 +11,27 @@
 
     import ResumeDisplayModal from "../Resume/ResumeDisplayModal.svelte";
 
-    let wm = $derived(WORKTYPE[app.work_mode as keyof typeof WORKTYPE] ?? app.work_mode);
+    let wm = $derived(WORKTYPE[app.work_mode as keyof typeof WORKTYPE] ?? { label: app.work_mode });
 
-    let timeline = $derived([{ label: "Applied", date: app.apply_date }, ...events]
-        .sort((a, b) => a.date.localeCompare(b.date)))
+    let events = $state<AppEvent[]>([]);
+
+    let timeline = $derived([
+        { label: "Applied", date: app.apply_date },
+        ...events.map(e => ({
+            label: STATUS[e.status as keyof typeof STATUS]?.label ?? e.note,
+            date: e.date,
+        })),
+    ].sort((a, b) => a.date.localeCompare(b.date)));
 
     const withScheme = (u: string) => /^https?:\/\//.test(u) ? u : `https://${u}`;
     const go = (u: string) => {
         console.log("opening", withScheme(u));
         openUrl(withScheme(u)).then(() => console.log("ok"), console.error);
     };
+
+    $effect(() => {
+        invoke<AppEvent[]>("list_events", { applicationId: app.id }).then(e => events = e);
+    });
 </script>
 
 <div class="pane divided">
@@ -45,12 +58,10 @@
     <section>
         <h3>Timeline</h3>
         <ol class="timeline">
-            {#each app.timeline ?? [] as step}
-                <li class:done={step.done}>
+            {#each timeline as step}
+                <li class="done">
                     <i></i><span>{step.label}</span><time>{step.date}</time>
                 </li>
-            {:else}
-                <li class="done"><i></i><span>Applied</span><time>{app.apply_date}</time></li>
             {/each}
         </ol>
     </section>

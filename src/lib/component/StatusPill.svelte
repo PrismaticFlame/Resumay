@@ -1,7 +1,7 @@
 <script lang="ts">
     import { STATUS, FALLBACK } from "$lib/status";
     let { status } = $props();
-    let s = $derived(STATUS[status] ?? { ...FALLBACK, label: status });
+    let s = $derived(STATUS[status as keyof typeof STATUS] ?? { ...FALLBACK, label: status });
 </script>
 
 <span class="pill" style:background={s.bg} style:color={s.fg}>

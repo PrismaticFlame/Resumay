@@ -1,9 +1,9 @@
 use rusqlite::{named_params, params, Connection, Result};
-use crate::models::{Application, ApplicationInput};
+use crate::models::{Application, ApplicationInput, AppEvent};
 
 pub fn init(conn: &Connection) -> Result<()> {
     conn.execute_batch("PRAGMA foreign_keys = ON;")?;
-    conn.execute_batch(include_str!("schema.sql"))?;
+    conn.execute_batch(include_str!("migrations/000_base.sql"))?;
     migrate(conn)
 }
 
@@ -60,7 +60,12 @@ pub fn list_applications(conn: &Connection) -> Result<Vec<Application>, rusqlite
 }
 
 pub fn update_application(conn: &Connection, id: i32, app: &ApplicationInput) -> Result<usize> {
-    let changed = conn.execute(
+    let tx = conn.unchecked_transaction()?;
+
+    let old_status: String = tx.query_row(
+        "SELECT status FROM applications WHERE id = ?1", [id], |r| r.get(0))?;
+
+    let changed = tx.execute(
         "UPDATE applications
         SET company = :company, position = :position, website = :website, job_description = :job_description,
         username = :username, status = :status, resume = :resume, notes = :notes, refer = :refer, apply_date = :apply_date,
@@ -72,6 +77,14 @@ pub fn update_application(conn: &Connection, id: i32, app: &ApplicationInput) ->
         ":work_mode": app.work_mode, ":id": id}
     )?;
 
+    if old_status != app.status && app.status != "applied" {
+        tx.execute(
+            "INSERT INTO application_events (application_id, status, date)
+            VALUES (?1, ?2, date('now', 'localtime'))",
+            params![id, app.status],
+        )?;
+    }
+    tx.commit()?;
     Ok(changed)
 }
 
@@ -88,6 +101,25 @@ pub fn count_applications(conn: &Connection) -> Result<i32, String> {
         })
         .map_err(|e| e.to_string())?;
     Ok(count)
+}
+
+pub fn fetch_application_events(conn: &Connection, id: i32) -> Result<Vec<AppEvent>, rusqlite::Error> {
+    let mut stmt = conn.prepare(
+        "SELECT id, status, note, date FROM application_events
+        WHERE application_id = ?1 ORDER BY date"
+    )?;
+    let app_events = stmt.query_map([id], |row| {
+        Ok(AppEvent {
+            id: row.get::<_, i32>(0)?,
+            status: row.get::<_, Option<String>>(1)?,
+            note: row.get::<_, Option<String>>(2)?,
+            date: row.get::<_, String>(3)?,
+        })
+    })?;
+
+    let app_event_list: Vec<AppEvent> = app_events.collect::<Result<Vec<_>, _>>()?;
+
+    Ok(app_event_list)
 }
 
 // ----------------------------------------------
@@ -205,18 +237,20 @@ pub fn fetch_application_summary(
 // MIGRATIONS
 // ----------------------------------------------
 
+const MIGRATIONS: &[&str] = &[
+    include_str!("migrations/001_application_fields.sql"),
+    include_str!("migrations/002_events.sql"),
+];
+
 pub fn migrate(conn: &Connection) -> Result<(), rusqlite::Error> {
     let tx = conn.unchecked_transaction()?;
     let version: i32 = tx.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-    if version < 1 {
-        tx.execute_batch("
-            ALTER TABLE applications ADD COLUMN location TEXT;
-            ALTER TABLE applications ADD COLUMN salary_range TEXT;
-            ALTER TABLE applications ADD COLUMN portal TEXT;
-            ALTER TABLE applications ADD COLUMN work_mode TEXT DEFAULT 'on_site';
-            PRAGMA user_version = 1;
-        ")?;
+
+    for (i, sql) in MIGRATIONS.iter().enumerate().skip(version as usize) {
+        tx.execute_batch(sql)?;
+        tx.pragma_update(None, "user_version", (i + 1) as i32)?;
     }
+
     tx.commit()
 }
 

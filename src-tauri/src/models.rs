@@ -35,3 +35,11 @@ pub struct ApplicationInput {
     pub portal: Option<String>,
     pub work_mode: Option<String>
 }
+
+#[derive(Debug, serde::Serialize)]
+pub struct AppEvent {
+    pub id: i32,
+    pub status: Option<String>,
+    pub note: Option<String>,
+    pub date: String,
+}

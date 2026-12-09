@@ -33,3 +33,10 @@ export interface ApplicationSummary {
   status: string;
   apply_date: string;
 }
+
+export interface AppEvent {
+  id: number;
+  status: string | null;
+  note: string | null;
+  date: string;
+}

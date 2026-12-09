@@ -80,6 +80,12 @@ fn count_applications(state: tauri::State<DbState>) -> Result<i32, String> {
     Ok(count)
 }
 
+#[tauri::command]
+fn list_events(state: tauri::State<DbState>, application_id: i32) -> Result<Vec<models::AppEvent>, String> {
+    let conn = state.0.lock().map_err(|e| e.to_string())?;
+    db::fetch_application_events(&conn, application_id).map_err(|e| e.to_string())
+}
+
 // ---------------------------
 // RESUMES
 // ---------------------------
@@ -245,6 +251,7 @@ pub fn run() {
             update_application,
             count_applications,
             fetch_application_summary,
+            list_events,
             add_resume,
             list_resumes,
             fetch_resume,
